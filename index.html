@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Твитру · онлайн</title>
+    <!-- Иконка Font Awesome (птичка с флагом России) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        body {
+            background: #15202b;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+        .app {
+            max-width: 600px;
+            width: 100%;
+            background: #000;
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+        }
+        .header {
+            padding: 1rem;
+            border-bottom: 1px solid #2f3336;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #000;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .header-left i {
+            font-size: 1.8rem;
+            cursor: pointer;
+            background: linear-gradient(90deg, #fff 0%, #fff 33%, #0039a6 33%, #0039a6 66%, #d52b1e 66%, #d52b1e 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .header-left h1 {
+            color: #e7e9ea;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        .header-right button {
+            background: #1d9bf0;
+            color: white;
+            border: none;
+            border-radius: 9999px;
+            padding: 0.4rem 1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        #profileBtn {
+            background: transparent;
+            border: 1px solid #1d9bf0;
+            color: #1d9bf0;
+        }
+        .content {
+            flex: 1;
+        }
+        .hidden {
+            display: none !important;
+        }
+        /* Модалка регистрации */
+        .register-modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .register-card {
+            background: #000;
+            border: 1px solid #2f3336;
+            border-radius: 1rem;
+            padding: 2rem;
+            max-width: 400px;
+            width: 90%;
+        }
+        .register-card h2 {
+            color: #e7e9ea;
+            margin-bottom: 1.5rem;
+        }
+        .register-card input {
+            width: 100%;
+            background: #000;
+            border: 1px solid #2f3336;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            color: #e7e9ea;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+        }
+        .register-card button {
+            background: #1d9bf0;
+            color: white;
+            border: none;
+            border-radius: 9999px;
+            padding: 0.75rem;
+            font-weight: 700;
+            width: 100%;
+            cursor: pointer;
+        }
+        .error {
+            color: #f4212e;
+            margin-top: 0.5rem;
+        }
+        /* Форма твита */
+        .tweet-form {
+            padding: 1rem;
+            border-bottom: 1px solid #2f3336;
+        }
+        .tweet-form textarea {
+            width: 100%;
+            background: #000;
+            border: none;
+            color: #e7e9ea;
+            font-size: 1.2rem;
+            resize: none;
+            outline: none;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #2f3336;
+            margin-bottom: 0.75rem;
+        }
+        .form-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .char-counter {
+            color: #6b6f72;
+        }
+        .char-counter.exceeded {
+            color: #f4212e;
+        }
+        .tweet-btn {
+            background: #1d9bf0;
+            color: white;
+            border: none;
+            border-radius: 9999px;
+            padding: 0.5rem 1.5rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .tweet-btn:disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        /* Твиты */
+        .tweet {
+            padding: 1rem;
+            border-bottom: 1px solid #2f3336;
+            display: flex;
+            gap: 0.75rem;
+        }
+        .tweet:hover {
+            background: #0f0f0f;
+        }
+        .avatar {
+            flex-shrink: 0;
+            color: #1d9bf0;
+            font-size: 2.5rem;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .tweet-content {
+            flex: 1;
+        }
+        .tweet-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 0.25rem 0.5rem;
+            margin-bottom: 0.25rem;
+        }
+        .display-name {
+            color: #e7e9ea;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .username {
+            color: #6b6f72;
+            font-size: 0.9rem;
+        }
+        .timestamp {
+            color: #6b6f72;
+            font-size: 0.9rem;
+        }
+        .tweet-text {
+            color: #e7e9ea;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            margin-bottom: 0.75rem;
+        }
+        .tweet-actions {
+            display: flex;
+            gap: 2rem;
+            color: #6b6f72;
+        }
+        .tweet-actions i {
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .tweet-actions i.liked {
+            color: #f4212e;
+        }
+        .comment-count {
+            font-size: 0.9rem;
+            margin-left: 0.2rem;
+            color: #6b6f72;
+        }
+        /* Профиль */
+        .profile-header {
+            padding: 1rem;
+            border-bottom: 1px solid #2f3336;
+        }
+        .profile-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .profile-avatar {
+            font-size: 4rem;
+            color: #1d9bf0;
+        }
+        .profile-names {
+            flex: 1;
+        }
+        .profile-names h2 {
+            color: #e7e9ea;
+        }
+        .profile-stats {
+            display: flex;
+            gap: 2rem;
+            color: #e7e9ea;
+            margin-bottom: 1rem;
+        }
+        .profile-stats span {
+            font-weight: 700;
+        }
+        .stat-label {
+            font-weight: normal;
+            color: #6b6f72;
+            margin-left: 0.25rem;
+        }
+        .follow-btn {
+            background: transparent;
+            border: 1px solid #1d9bf0;
+            color: #1d9bf0;
+            border-radius: 9999px;
+            padding: 0.5rem 1.5rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .follow-btn.following {
+            background: #1d9bf0;
+            color: white;
+        }
+        .delete-btn {
+            background: transparent;
+            border: 1px solid #f4212e;
+            color: #f4212e;
+            border-radius: 9999px;
+            padding: 0.5rem 1.5rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-left: 1rem;
+        }
+        /* Комментарии */
+        .comments-section {
+            padding: 1rem;
+            border-top: 1px solid #2f3336;
+        }
+        .comment-form textarea {
+            width: 100%;
+            background: #000;
+            border: 1px solid #2f3336;
+            border-radius: 0.5rem;
+            padding: 0.5rem;
+            color: #e7e9ea;
+            resize: vertical;
+        }
+        .comment {
+            display: flex;
+            gap: 0.75rem;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #2f3336;
+        }
+        .comment-avatar {
+            color: #1d9bf0;
+            font-size: 2rem;
+            cursor: pointer;
+        }
+        .comment-author {
+            color: #e7e9ea;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .empty-message {
+            color: #6b6f72;
+            text-align: center;
+            padding: 2rem;
+        }
+        .back-btn {
+            background: none;
+            border: none;
+            color: #1d9bf0;
+            font-size: 1.2rem;
+            cursor: pointer;
+            margin-right: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="app" id="app">
+        <div class="header">
+            <div class="header-left">
+                <i class="fas fa-dove" id="homeBtn"></i>
+                <h1 id="pageTitle">Твитру</h1>
+            </div>
+            <div class="header-right" id="headerRight"></div>
+        </div>
+        <div class="content" id="content"></div>
+    </div>
+
+    <!-- Модалка регистрации (изначально скрыта) -->
+    <div class="register-modal hidden" id="registerModal">
+        <div class="register-card">
+            <h2>Добро пожаловать в Твитру</h2>
+            <input type="text" id="regUsername" placeholder="Придумайте логин" maxlength="30">
+            <input type="text" id="regDisplayName" placeholder="Ваше имя" maxlength="50">
+            <button id="registerSubmit">Зарегистрироваться</button>
+            <div class="error" id="regError"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- Конфигурация Firebase (REST API) ---
+        const FIREBASE_URL = 'https://greenbank-cc943-default-rtdb.firebaseio.com/';
+
+        // --- Глобальное состояние приложения ---
+        let currentUser = null;           // объект текущего пользователя { username, displayName, ... }
+        let users = [];                   // кэш всех пользователей
+        let tweets = [];                  // кэш всех твитов
+        let comments = [];                // кэш всех комментариев
+        let deletedCounter = 0;           // счётчик удалённых аккаунтов
+
+        // --- Вспомогательные функции для работы с Firebase ---
+        async function fetchJSON(url) {
+            const res = await fetch(url);
+            return res.json();
+        }
+
+        async function putJSON(url, data) {
+            const res = await fetch(url, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            return res.json();
+        }
+
+        async function patchJSON(url, data) {
+            const res = await fetch(url, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            return res.json();
+        }
+
+        async function postJSON(url, data) {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            return res.json();
+        }
+
+        async function deleteRequest(url) {
+            const res = await fetch(url, { method: 'DELETE' });
+            return res.json();
+        }
+
+        // --- Загрузка всех данных из Firebase ---
+        async function loadAllData() {
+            const [usersObj, tweetsObj, commentsObj, globalObj] = await Promise.all([
+                fetchJSON(FIREBASE_URL + 'users.json'),
+                fetchJSON(FIREBASE_URL + 'tweets.json'),
+                fetchJSON(FIREBASE_URL + 'comments.json'),
+                fetchJSON(FIREBASE_URL + 'global.json')
+            ]);
+
+            users = usersObj ? Object.values(usersObj) : [];
+            tweets = tweetsObj ? Object.values(tweetsObj) : [];
+            comments = commentsObj ? Object.values(commentsObj) : [];
+            deletedCounter = (globalObj && globalObj.deletedCounter) || 0;
+
+            // Загружаем текущего пользователя из localStorage (если есть)
+            const savedUsername = localStorage.getItem('twitru_current_user');
+            if (savedUsername) {
+                currentUser = users.find(u => u.username === savedUsername) || null;
+                if (!currentUser) {
+                    localStorage.removeItem('twitru_current_user');
+                }
+            } else {
+                currentUser = null;
+            }
+        }
+
+        // --- Сохранить пользователя в Firebase ---
+        async function saveUser(user) {
+            await putJSON(FIREBASE_URL + `users/${user.username}.json`, user);
+        }
+
+        // --- Обновить пользователя (частично) ---
+        async function updateUser(username, updates) {
+            await patchJSON(FIREBASE_URL + `users/${username}.json`, updates);
+        }
+
+        // --- Добавить твит ---
+        async function addTweet(tweet) {
+            await putJSON(FIREBASE_URL + `tweets/${tweet.id}.json`, tweet);
+        }
+
+        // --- Добавить комментарий ---
+        async function addComment(comment) {
+            await putJSON(FIREBASE_URL + `comments/${comment.id}.json`, comment);
+        }
+
+        // --- Обновить твит (например, лайк) ---
+        async function updateTweet(tweetId, updates) {
+            await patchJSON(FIREBASE_URL + `tweets/${tweetId}.json`, updates);
+        }
+
+        // --- Удалить пользователя (используется при удалении аккаунта) ---
+        async function deleteUser(username) {
+            await deleteRequest(FIREBASE_URL + `users/${username}.json`);
+        }
+
+        // --- Получить и увеличить счётчик удалённых ---
+        async function incrementDeletedCounter() {
+            const current = await fetchJSON(FIREBASE_URL + 'global/deletedCounter.json');
+            const newVal = (current || 0) + 1;
+            await putJSON(FIREBASE_URL + 'global/deletedCounter.json', newVal);
+            return newVal;
+        }
+
+        // --- Регистрация нового пользователя ---
+        async function register(username, displayName) {
+            username = username.trim().toLowerCase();
+            if (!username) throw new Error('Логин не может быть пустым');
+            if (users.some(u => u.username === username)) throw new Error('Этот логин уже занят');
+            const newUser = {
+                username,
+                displayName: displayName.trim() || username,
+                followers: [],
+                following: [],
+                likedTweets: []
+            };
+            await saveUser(newUser);
+            return newUser;
+        }
+
+        // --- Удаление аккаунта ---
+        async function deleteAccount() {
+            if (!currentUser) return;
+            const oldUsername = currentUser.username;
+
+            // 1. Увеличиваем счётчик удалённых
+            const newDeletedNumber = await incrementDeletedCounter();
+
+            // 2. Создаём нового пользователя-заглушку
+            const deletedUsername = `deleted_${newDeletedNumber}`;
+            const deletedUser = {
+                username: deletedUsername,
+                displayName: `Удаленный (${newDeletedNumber})`,
+                followers: [],
+                following: [],
+                likedTweets: []
+            };
+
+            // 3. Переносим все твиты текущего пользователя на deletedUsername
+            const userTweets = tweets.filter(t => t.author === oldUsername);
+            for (let tweet of userTweets) {
+                tweet.author = deletedUsername;
+                await updateTweet(tweet.id, { author: deletedUsername });
+            }
+
+            // 4. Переносим все комментарии
+            const userComments = comments.filter(c => c.author === oldUsername);
+            for (let comment of userComments) {
+                comment.author = deletedUsername;
+                await patchJSON(FIREBASE_URL + `comments/${comment.id}.json`, { author: deletedUsername });
+            }
+
+            // 5. Обновляем подписчиков и подписки
+            // Для каждого пользователя, который подписан на oldUsername, заменяем в его following oldUsername на deletedUsername
+            for (let user of users) {
+                let changed = false;
+                if (user.following.includes(oldUsername)) {
+                    user.following = user.following.filter(u => u !== oldUsername);
+                    user.following.push(deletedUsername);
+                    changed = true;
+                }
+                // Также если пользователь был в followers у old, но мы сейчас обновим followers у deleted
+                if (user.followers.includes(oldUsername)) {
+                    user.followers = user.followers.filter(u => u !== oldUsername);
+                    user.followers.push(deletedUsername);
+                    changed = true;
+                }
+                if (changed) {
+                    await updateUser(user.username, { following: user.following, followers: user.followers });
+                }
+            }
+
+            // 6. Для удалённого пользователя устанавливаем followers/following из тех, кто был связан
+            // (мы уже обновили всех, теперь нужно установить deletedUser.followers и .following)
+            // Пройдёмся по всем пользователям и соберём, кто подписан на deletedUsername и на кого подписан deletedUsername
+            const followers = [];
+            const following = [];
+            for (let user of users) {
+                if (user.following.includes(deletedUsername)) followers.push(user.username);
+                if (user.followers.includes(deletedUsername)) following.push(user.username); // но deleted ни на кого не подписан изначально
+            }
+            // Также добавим подписки, которые были у старого аккаунта (они перенесены в following массивы других пользователей?)
+            // На самом деле мы перенесли подписки в п.5: те, кто был подписан на старого, теперь подписаны на deleted.
+            // Но у самого deleted подписки (following) не обновлялись. Нужно взять following из старого пользователя.
+            const oldUser = currentUser;
+            deletedUser.following = oldUser.following.map(f => f === oldUsername ? deletedUsername : f); // заменять не нужно, так как oldUser.following содержит имена других, они не меняются
+            deletedUser.followers = followers;
+
+            // 7. Сохраняем deletedUser
+            await saveUser(deletedUser);
+
+            // 8. Удаляем старого пользователя
+            await deleteUser(oldUsername);
+
+            // 9. Выходим из аккаунта
+            localStorage.removeItem('twitru_current_user');
+            currentUser = null;
+
+            // 10. Перезагружаем данные и интерфейс
+            await loadAllData();
+            render();
+        }
+
+        // --- Лайк твита ---
+        async function likeTweet(tweetId) {
+            if (!currentUser) return;
+            const tweet = tweets.find(t => t.id === tweetId);
+            if (!tweet) return;
+            const liked = tweet.likes.includes(currentUser.username);
+            let newLikes;
+            if (liked) {
+                newLikes = tweet.likes.filter(u => u !== currentUser.username);
+            } else {
+                newLikes = [...tweet.likes, currentUser.username];
+            }
+            await updateTweet(tweetId, { likes: newLikes });
+            // Обновляем кэш
+            tweet.likes = newLikes;
+            // Обновляем отображение текущей страницы
+            renderContent();
+        }
+
+        // --- Подписка/отписка ---
+        async function toggleFollow(targetUsername) {
+            if (!currentUser || targetUsername === currentUser.username) return;
+            const target = users.find(u => u.username === targetUsername);
+            if (!target) return;
+            const isFollowing = currentUser.following.includes(targetUsername);
+
+            // Обновляем currentUser
+            let newFollowing;
+            if (isFollowing) {
+                newFollowing = currentUser.following.filter(u => u !== targetUsername);
+            } else {
+                newFollowing = [...currentUser.following, targetUsername];
+            }
+            // Обновляем target.followers
+            let newFollowers;
+            if (isFollowing) {
+                newFollowers = target.followers.filter(u => u !== currentUser.username);
+            } else {
+                newFollowers = [...target.followers, currentUser.username];
+            }
+
+            // Сохраняем обоих
+            await updateUser(currentUser.username, { following: newFollowing });
+            await updateUser(targetUsername, { followers: newFollowers });
+
+            // Обновляем кэш
+            currentUser.following = newFollowing;
+            target.followers = newFollowers;
+
+            renderContent();
+        }
+
+        // --- Добавление твита ---
+        async function postTweet(text) {
+            if (!currentUser) return;
+            const newTweet = {
+                id: Date.now() + '-' + Math.random().toString(36).substr(2, 9),
+                author: currentUser.username,
+                text: text,
+                timestamp: new Date().toISOString(),
+                likes: []
+            };
+            await addTweet(newTweet);
+            tweets.push(newTweet);
+            renderContent();
+        }
+
+        // --- Добавление комментария ---
+        async function postComment(tweetId, text) {
+            if (!currentUser) return;
+            const newComment = {
+                id: Date.now() + '-' + Math.random().toString(36).substr(2, 9),
+                tweetId: tweetId,
+                author: currentUser.username,
+                text: text,
+                timestamp: new Date().toISOString(),
+                likes: []
+            };
+            await addComment(newComment);
+            comments.push(newComment);
+            renderContent(); // перерисуем страницу твита, если мы на ней
+        }
+
+        // --- Форматирование времени ---
+        function formatTime(timestamp) {
+            const now = new Date();
+            const date = new Date(timestamp);
+            const diffSec = Math.floor((now - date) / 1000);
+            if (diffSec < 60) return 'только что';
+            const diffMin = Math.floor(diffSec / 60);
+            if (diffMin < 60) return `${diffMin} мин назад`;
+            const diffHour = Math.floor(diffMin / 60);
+            if (diffHour < 24) return `${diffHour} ч назад`;
+            const diffDay = Math.floor(diffHour / 24);
+            if (diffDay === 1) return 'вчера';
+            if (diffDay < 7) return `${diffDay} дн назад`;
+            return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // --- Рендер основного содержимого в зависимости от хэша ---
+        async function renderContent() {
+            const container = document.getElementById('content');
+            const hash = window.location.hash.slice(1) || 'feed';
+
+            if (!currentUser) {
+                // Если нет пользователя, показываем только сообщение и открываем модалку
+                container.innerHTML = '<div class="empty-message">Пожалуйста, зарегистрируйтесь, чтобы продолжить.</div>';
+                showRegisterModal();
+                return;
+            }
+
+            if (hash === 'feed') {
+                renderFeed(container);
+            } else if (hash.startsWith('profile/')) {
+                const username = hash.split('/')[1];
+                renderProfile(container, username);
+            } else if (hash.startsWith('tweet/')) {
+                const tweetId = hash.split('/')[1];
+                renderTweetPage(container, tweetId);
+            } else {
+                renderFeed(container);
+            }
+        }
+
+        function renderFeed(container) {
+            let html = `
+                <div class="tweet-form">
+                    <textarea id="tweetInput" placeholder="Что происходит?" maxlength="280"></textarea>
+                    <div class="form-footer">
+                        <span class="char-counter" id="charCounter">280</span>
+                        <button class="tweet-btn" id="tweetBtn">Твитнуть</button>
+                    </div>
+                </div>
+                <div class="tweet-feed" id="tweetFeed"></div>
+            `;
+            container.innerHTML = html;
+
+            const tweetInput = document.getElementById('tweetInput');
+            const tweetBtn = document.getElementById('tweetBtn');
+            const charCounter = document.getElementById('charCounter');
+
+            tweetInput.addEventListener('input', () => {
+                const len = tweetInput.value.length;
+                const remaining = 280 - len;
+                charCounter.textContent = remaining;
+                charCounter.classList.toggle('exceeded', remaining < 0);
+                tweetBtn.disabled = len === 0 || len > 280;
+            });
+
+            tweetBtn.addEventListener('click', () => {
+                const text = tweetInput.value.trim();
+                if (text) postTweet(text);
+            });
+
+            const feedContainer = document.getElementById('tweetFeed');
+            renderTweets(feedContainer, tweets);
+        }
+
+        function renderTweets(container, tweetsArray) {
+            if (!tweetsArray.length) {
+                container.innerHTML = '<div class="empty-message">Пока нет твитов</div>';
+                return;
+            }
+            const sorted = [...tweetsArray].sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp));
+            let html = '';
+            sorted.forEach(tweet => {
+                html += renderTweetHTML(tweet);
+            });
+            container.innerHTML = html;
+
+            container.querySelectorAll('.like-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    likeTweet(btn.dataset.tweetId);
+                });
+            });
+            container.querySelectorAll('.comment-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    window.location.hash = `tweet/${btn.dataset.tweetId}`;
+                });
+            });
+            container.querySelectorAll('.display-name, .avatar').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const username = el.dataset.username;
+                    if (username) window.location.hash = `profile/${username}`;
+                });
+            });
+        }
+
+        function renderTweetHTML(tweet) {
+            const user = users.find(u => u.username === tweet.author) || { displayName: tweet.author };
+            const time = formatTime(tweet.timestamp);
+            const likeCount = tweet.likes.length;
+            const liked = currentUser && tweet.likes.includes(currentUser.username);
+            const commentCount = comments.filter(c => c.tweetId === tweet.id).length;
+            return `
+                <div class="tweet" data-tweet-id="${tweet.id}">
+                    <div class="avatar" data-username="${tweet.author}">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <div class="tweet-content">
+                        <div class="tweet-header">
+                            <span class="display-name" data-username="${tweet.author}">${escapeHtml(user.displayName)}</span>
+                            <span class="username">@${escapeHtml(tweet.author)}</span>
+                            <span class="timestamp">· ${time}</span>
+                        </div>
+                        <div class="tweet-text">${escapeHtml(tweet.text).replace(/\n/g, '<br>')}</div>
+                        <div class="tweet-actions">
+                            <i class="far fa-comment comment-btn" data-tweet-id="${tweet.id}"></i><span class="comment-count">${commentCount}</span>
+                            <i class="fas fa-retweet"></i>
+                            <i class="far fa-heart like-btn ${liked ? 'liked' : ''}" data-tweet-id="${tweet.id}"></i><span class="like-count">${likeCount}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderProfile(container, username) {
+            const user = users.find(u => u.username === username);
+            if (!user) {
+                container.innerHTML = '<div class="empty-message">Пользователь не найден</div>';
+                return;
+            }
+            const isOwn = currentUser && currentUser.username === username;
+            const isFollowing = currentUser ? currentUser.following.includes(username) : false;
+            const userTweets = tweets.filter(t => t.author === username).sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+            let html = `
+                <div class="profile-header">
+                    <div class="profile-info">
+                        <div class="profile-avatar"><i class="fas fa-user-circle"></i></div>
+                        <div class="profile-names">
+                            <h2>${escapeHtml(user.displayName)}</h2>
+                            <div class="username">@${escapeHtml(user.username)}</div>
+                        </div>
+                        ${!isOwn && currentUser ? `
+                            <button class="follow-btn ${isFollowing ? 'following' : ''}" id="followBtn">${isFollowing ? 'Отписаться' : 'Подписаться'}</button>
+                        ` : ''}
+                        ${isOwn ? `
+                            <button class="delete-btn" id="deleteAccountBtn">Удалить аккаунт</button>
+                        ` : ''}
+                    </div>
+                    <div class="profile-stats">
+                        <div><span>${userTweets.length}</span> <span class="stat-label">твитов</span></div>
+                        <div><span>${user.following.length}</span> <span class="stat-label">подписок</span></div>
+                        <div><span>${user.followers.length}</span> <span class="stat-label">подписчиков</span></div>
+                    </div>
+                </div>
+                <div class="profile-tweets" id="profileTweets"></div>
+            `;
+            container.innerHTML = html;
+
+            if (!isOwn && currentUser) {
+                document.getElementById('followBtn').addEventListener('click', () => toggleFollow(username));
+            }
+            if (isOwn) {
+                document.getElementById('deleteAccountBtn').addEventListener('click', async () => {
+                    if (confirm('Вы уверены? Все ваши твиты и комментарии будут привязаны к удалённому профилю. Это действие необратимо.')) {
+                        await deleteAccount();
+                    }
+                });
+            }
+
+            const tweetsContainer = document.getElementById('profileTweets');
+            renderTweets(tweetsContainer, userTweets);
+        }
+
+        function renderTweetPage(container, tweetId) {
+            const tweet = tweets.find(t => t.id === tweetId);
+            if (!tweet) {
+                container.innerHTML = '<div class="empty-message">Твит не найден</div>';
+                return;
+            }
+            const tweetComments = comments.filter(c => c.tweetId === tweetId).sort((a,b) => new Date(a.timestamp) - new Date(b.timestamp));
+
+            let html = `
+                <div class="tweet-page">
+                    <div class="tweet-feed">
+                        ${renderTweetHTML(tweet)}
+                    </div>
+                    <div class="comments-section">
+                        <div class="comment-form">
+                            <textarea id="commentInput" placeholder="Напишите комментарий..." maxlength="200"></textarea>
+                            <div style="display:flex; justify-content:space-between; margin-top:0.5rem;">
+                                <span id="commentCharCounter">200</span>
+                                <button class="tweet-btn" id="commentSubmit">Ответить</button>
+                            </div>
+                        </div>
+                        <div id="commentsList"></div>
+                    </div>
+                </div>
+            `;
+            container.innerHTML = html;
+
+            const commentInput = document.getElementById('commentInput');
+            const commentCharCounter = document.getElementById('commentCharCounter');
+            const commentSubmit = document.getElementById('commentSubmit');
+
+            commentInput.addEventListener('input', () => {
+                const len = commentInput.value.length;
+                const remaining = 200 - len;
+                commentCharCounter.textContent = remaining;
+                commentCharCounter.style.color = remaining < 0 ? '#f4212e' : '#6b6f72';
+                commentSubmit.disabled = len === 0 || len > 200;
+            });
+
+            commentSubmit.addEventListener('click', () => {
+                const text = commentInput.value.trim();
+                if (text) postComment(tweetId, text);
+            });
+
+            const commentsList = document.getElementById('commentsList');
+            if (tweetComments.length === 0) {
+                commentsList.innerHTML = '<div class="empty-message">Нет комментариев</div>';
+            } else {
+                let commentsHtml = '';
+                tweetComments.forEach(c => {
+                    const user = users.find(u => u.username === c.author) || { displayName: c.author };
+                    commentsHtml += `
+                        <div class="comment">
+                            <div class="comment-avatar" data-username="${c.author}"><i class="fas fa-user-circle"></i></div>
+                            <div class="comment-content">
+                                <div class="comment-header">
+                                    <span class="comment-author" data-username="${c.author}">${escapeHtml(user.displayName)}</span>
+                                    <span class="username">@${escapeHtml(c.author)}</span>
+                                    <span class="timestamp">· ${formatTime(c.timestamp)}</span>
+                                </div>
+                                <div class="comment-text">${escapeHtml(c.text)}</div>
+                            </div>
+                        </div>
+                    `;
+                });
+                commentsList.innerHTML = commentsHtml;
+                commentsList.querySelectorAll('.comment-author, .comment-avatar').forEach(el => {
+                    el.addEventListener('click', () => {
+                        const username = el.dataset.username;
+                        if (username) window.location.hash = `profile/${username}`;
+                    });
+                });
+            }
+
+            // Обработчики для лайка внутри страницы
+            container.querySelector('.like-btn').addEventListener('click', () => likeTweet(tweetId));
+            container.querySelector('.comment-btn').addEventListener('click', () => commentInput.focus());
+            container.querySelectorAll('.display-name, .avatar').forEach(el => {
+                el.addEventListener('click', () => {
+                    const username = el.dataset.username;
+                    if (username) window.location.hash = `profile/${username}`;
+                });
+            });
+        }
+
+        // --- Модалка регистрации ---
+        function showRegisterModal() {
+            document.getElementById('registerModal').classList.remove('hidden');
+        }
+
+        function hideRegisterModal() {
+            document.getElementById('registerModal').classList.add('hidden');
+            document.getElementById('regUsername').value = '';
+            document.getElementById('regDisplayName').value = '';
+            document.getElementById('regError').textContent = '';
+        }
+
+        // --- Обработчик регистрации ---
+        async function handleRegister() {
+            const username = document.getElementById('regUsername').value;
+            const displayName = document.getElementById('regDisplayName').value;
+            try {
+                const newUser = await register(username, displayName);
+                // Обновляем кэш и текущего пользователя
+                users.push(newUser);
+                currentUser = newUser;
+                localStorage.setItem('twitru_current_user', newUser.username);
+                hideRegisterModal();
+                window.location.hash = 'feed';
+                renderContent();
+            } catch (e) {
+                document.getElementById('regError').textContent = e.message;
+            }
+        }
+
+        // --- Общий рендер (шапка + контент) ---
+        async function render() {
+            await loadAllData();
+            renderHeader();
+            renderContent();
+        }
+
+        function renderHeader() {
+            const headerRight = document.getElementById('headerRight');
+            const pageTitle = document.getElementById('pageTitle');
+            const hash = window.location.hash.slice(1);
+            if (hash.startsWith('profile/')) {
+                pageTitle.textContent = 'Профиль';
+            } else if (hash.startsWith('tweet/')) {
+                pageTitle.textContent = 'Твит';
+            } else {
+                pageTitle.textContent = 'Твитру';
+            }
+
+            if (currentUser) {
+                headerRight.innerHTML = `<button id="profileBtn"><i class="fas fa-user"></i> ${escapeHtml(currentUser.displayName)}</button>`;
+                document.getElementById('profileBtn').addEventListener('click', () => {
+                    window.location.hash = `profile/${currentUser.username}`;
+                });
+            } else {
+                headerRight.innerHTML = `<button id="showRegisterBtn">Войти</button>`;
+                document.getElementById('showRegisterBtn').addEventListener('click', showRegisterModal);
+            }
+        }
+
+        // --- Инициализация ---
+        document.getElementById('homeBtn').addEventListener('click', () => {
+            window.location.hash = 'feed';
+        });
+
+        document.getElementById('registerSubmit').addEventListener('click', handleRegister);
+        document.getElementById('registerModal').addEventListener('click', (e) => {
+            if (e.target.classList.contains('register-modal')) hideRegisterModal();
+        });
+
+        window.addEventListener('hashchange', render);
+        render();
+
+        // Автоматически показываем модалку, если нет пользователя
+        setTimeout(() => {
+            if (!currentUser) showRegisterModal();
+        }, 100);
+    </script>
+</body>
+</html>
